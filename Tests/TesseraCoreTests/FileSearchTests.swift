@@ -136,6 +136,29 @@ private final class Tree {
         #expect(tree.names(index, "sources") == ["work/tessera/Sources"])
     }
 
+    @Test func skipsToolInstallsAndSkippedPaths() throws {
+        let tree = try Tree()
+        try tree.file("miniconda3/conda-meta/history")
+        try tree.file("miniconda3/lib/report.py")
+        try tree.file("work/rtoo-env/pyvenv.cfg")
+        try tree.file("work/rtoo-env/lib/report.py")
+        try tree.file("go/pkg/mod/x/report.go")
+        try tree.file("Library/report.txt")
+        try tree.file("work/report.md")
+        var rules = IndexRules.standard
+        rules.skippedPaths = [tree.root.appendingPathComponent("Library").path]
+        let index = FileIndex.build(roots: [tree.root.path], rules: rules)
+        #expect(tree.names(index, "report") == ["work/report.md"])
+        #expect(rules.skips(tree.root.appendingPathComponent("Library/x").path, under: tree.root.path))
+    }
+
+    @Test func standardRulesSkipTheHomeSystemFolders() {
+        let rules = IndexRules.standard
+        #expect(rules.skippedPaths.contains(NSHomeDirectory() + "/Library"))
+        #expect(rules.skips(NSHomeDirectory() + "/Pictures/Photos Library.photoslibrary", under: NSHomeDirectory()))
+        #expect(!rules.skips(NSHomeDirectory() + "/Work", under: NSHomeDirectory()))
+    }
+
     @Test func pathWordsNarrowTheSearch() throws {
         let tree = try Tree()
         try tree.file("work/tessera/index.html")

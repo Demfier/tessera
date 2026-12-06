@@ -26,8 +26,9 @@ Requires macOS 14 or later, on Apple silicon or Intel.
 - Move keyboard focus to another display. Tessera activates the front window on that display and moves
   the pointer there, so Space shortcuts act on that display next.
 - When a display disconnects and comes back, windows that were on it move back.
-- Find Files (⌃⌥Space) searches file and folder names in the folders you choose: by default Desktop,
-  Documents, Downloads, and folders such as ~/Work if you have them. Type part of a name, or a few
+- Find Files (⌃⌥Space) searches file and folder names in your home folder, leaving out Library,
+  Applications, Movies, Music, Pictures and Public, and tool installations such as conda and Python
+  environments. You can pick other folders in Settings › General. Type part of a name, or a few
   letters that start its words ("finpan" finds FinderPanel.swift). Words before the last one narrow
   the folder: "tessera layout" finds Layout.swift inside tessera. Recently changed files rank higher,
   and an empty search lists the newest files. ↩ opens a result, ⌘↩ shows it in Finder, ⌘C copies its
@@ -146,7 +147,8 @@ every command name. `--update` installs the latest release and restarts Tessera 
   100 MB for 450,000 items, and scans all of them on each keystroke (about 15 ms). The index is built
   in the background in about 10 seconds, kept current with FSEvents, and rebuilt every six hours.
   Indexing starts the first time you open Find Files, so macOS asks then for access to Desktop,
-  Documents, and Downloads.
+  Documents, and Downloads. A folder is treated as a tool installation, and skipped, if it holds
+  `conda-meta`, `pyvenv.cfg`, or `pkg/mod`.
 - Updates read the latest release from the GitHub API and download its `Tessera.zip`. Tessera installs
   the new app only if it meets the running app's designated code requirement (same bundle ID, signed
   with the same certificate), then swaps it in place and restarts.

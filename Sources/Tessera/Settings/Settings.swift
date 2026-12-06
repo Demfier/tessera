@@ -78,17 +78,10 @@ final class Settings: ObservableObject {
         set { defaults.set(newValue, forKey: Key.hasUsedFileSearch) }
     }
 
-    /// Desktop, Documents and Downloads, plus common project folders that exist.
-    static var defaultFileSearchFolders: [String] {
-        let home = FileManager.default.homeDirectoryForCurrentUser
-        let optional = ["Work", "Projects", "Developer", "Code", "src", "Inbox"].filter {
-            var isFolder: ObjCBool = false
-            return FileManager.default.fileExists(atPath: home.appendingPathComponent($0).path, isDirectory: &isFolder)
-                && isFolder.boolValue
-        }
-        return (optional.filter { $0 != "Inbox" } + ["Desktop", "Documents", "Downloads"]
-                + optional.filter { $0 == "Inbox" }).map { "~/\($0)" }
-    }
+    /// The whole home folder. IndexRules.standard leaves out its system and media folders
+    /// (Library, Applications, Movies, Music, Pictures, Public) and tool installations, so this
+    /// covers the user's own files wherever they keep them.
+    static let defaultFileSearchFolders = ["~"]
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults

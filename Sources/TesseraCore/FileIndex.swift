@@ -2,11 +2,20 @@ import Darwin
 import Foundation
 
 /// What Find Files leaves out: hidden items, dependency, environment, build and cache folders,
-/// and the insides of packages such as apps (the package itself is still found).
+/// tool installations, the home folder's system and media folders, and the insides of packages
+/// such as apps (the package itself is still found).
 public struct IndexRules: Sendable {
     public var skippedFolders: Set<String>
     public var skippedFolderSuffixes: [String]
     public var packageExtensions: Set<String>
+    /// Whole folders left out by path: by default the parts of the home folder that hold system
+    /// files or media libraries rather than the user's own files.
+    public var skippedPaths: Set<String> = []
+    /// A folder holding any of these is a tool's installation, not the user's files: conda
+    /// (`conda-meta`), a Python virtual environment (`pyvenv.cfg`), Go's module cache (`pkg/mod`).
+    public var toolMarkers: [String] = ["conda-meta", "pyvenv.cfg", "pkg/mod"]
+
+    public static let homeSystemFolders = ["Library", "Applications", "Movies", "Music", "Pictures", "Public"]
 
     public static let standard = IndexRules(
         skippedFolders: ["node_modules", "bower_components", "__pycache__", "venv", "site-packages",
@@ -15,7 +24,8 @@ public struct IndexRules: Sendable {
         packageExtensions: ["app", "appex", "framework", "bundle", "plugin", "kext", "xcodeproj",
                             "xcworkspace", "xcassets", "xcarchive", "playground", "photoslibrary",
                             "musiclibrary", "imovielibrary", "fcpbundle", "logicx", "band", "pages",
-                            "numbers", "key", "rtfd", "mlmodelc", "mlpackage"]
+                            "numbers", "key", "rtfd", "mlmodelc", "mlpackage"],
+        skippedPaths: Set(homeSystemFolders.map { NSHomeDirectory() + "/" + $0 })
     )
 
     public func skipsFolder(_ name: String) -> Bool {
@@ -28,8 +38,10 @@ public struct IndexRules: Sendable {
     }
 
     /// True when `path` is somewhere the index doesn't go: below a hidden, skipped or package
-    /// folder under `root`. Used to ignore file-system events from such places.
+    /// folder under `root`, or in a skipped path. Used to ignore file-system events from such
+    /// places. (Tool installations are recognised when listing, not here.)
     public func skips(_ path: String, under root: String) -> Bool {
+        if skippedPaths.contains(where: { path == $0 || path.hasPrefix($0 + "/") }) { return true }
         guard path.count > root.count else { return false }
         let relative = path.dropFirst(root.count).split(separator: "/")
         return relative.contains { part in
@@ -73,7 +85,9 @@ public enum FolderLister {
             let name = String(cString: cName)
             let kind: ItemKind
             if info.st_mode & S_IFMT == S_IFDIR {
-                if rules.skipsFolder(name) { continue }
+                if rules.skipsFolder(name) || rules.skippedPaths.contains(path + "/" + name)
+                    || rules.toolMarkers.contains(where: { faccessat(fd, "\(name)/\($0)", F_OK, AT_SYMLINK_NOFOLLOW) == 0 })
+                { continue }
                 kind = rules.isPackage(name) ? .package : .folder
             } else {
                 kind = .file

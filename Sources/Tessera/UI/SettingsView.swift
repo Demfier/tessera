@@ -199,8 +199,8 @@ private struct FileSearchSection: View {
         Section {
             ForEach(settings.fileSearchFolders, id: \.self) { folder in
                 HStack {
-                    Image(systemName: "folder").foregroundStyle(.secondary)
-                    Text(folder)
+                    Image(systemName: folder == "~" ? "house" : "folder").foregroundStyle(.secondary)
+                    Text(folder == "~" ? "Home folder" : folder)
                     Spacer()
                     Button { settings.fileSearchFolders.removeAll { $0 == folder } } label: {
                         Image(systemName: "minus.circle")
@@ -209,11 +209,16 @@ private struct FileSearchSection: View {
                     .help("Stop searching this folder")
                 }
             }
-            Button("Add Folder…", action: addFolders)
+            HStack {
+                Button("Add Folder…", action: addFolders)
+                if settings.fileSearchFolders != Settings.defaultFileSearchFolders {
+                    Button("Use Home Folder") { settings.fileSearchFolders = Settings.defaultFileSearchFolders }
+                }
+            }
         } header: {
             Text("Find Files")
         } footer: {
-            Text("Find Files searches the names of everything in these folders except hidden items and dependency, build and cache folders such as node_modules and build. Press ⇥ in the panel to search inside files with Spotlight.")
+            Text("Find Files searches the names of everything in these folders. It leaves out hidden items; dependency, build and cache folders such as node_modules and build; tool installations such as conda and Python environments; and, in your home folder, Library, Applications, Movies, Music, Pictures and Public. Press ⇥ in the panel to search inside files with Spotlight.")
                 .font(.callout).foregroundStyle(.secondary)
         }
     }
