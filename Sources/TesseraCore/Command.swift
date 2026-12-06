@@ -32,6 +32,8 @@ public enum Command: String, CaseIterable, Codable, Sendable {
     case spaceLeft, spaceRight
     case space1, space2, space3, space4, space5, space6, space7, space8, space9, space10
     case lastSpace
+    // Files
+    case findFiles
 
     public enum Group: String, CaseIterable, Sendable {
         case halves = "Halves"
@@ -44,6 +46,7 @@ public enum Command: String, CaseIterable, Codable, Sendable {
         case displays = "Displays & Full Screen"
         case focus = "Focus Display"
         case spaces = "Spaces"
+        case files = "Find Files"
     }
 
     /// What executing a command means, independent of its name.
@@ -61,6 +64,8 @@ public enum Command: String, CaseIterable, Codable, Sendable {
         /// Zero-based space index on the display under the cursor.
         case spaceIndex(Int)
         case lastSpace
+        /// Open the Find Files panel (or close it if it's open).
+        case findFiles
     }
 
     public var kind: Kind {
@@ -82,6 +87,7 @@ public enum Command: String, CaseIterable, Codable, Sendable {
         case .spaceLeft: .spaceStep(.left)
         case .spaceRight: .spaceStep(.right)
         case .lastSpace: .lastSpace
+        case .findFiles: .findFiles
         default:
             if let index = Self.spaceCommands.firstIndex(of: self) { .spaceIndex(index) } else { .layout }
         }
@@ -109,6 +115,7 @@ public enum Command: String, CaseIterable, Codable, Sendable {
              .focusNextDisplay, .focusPreviousDisplay: .focus
         case .spaceLeft, .spaceRight, .space1, .space2, .space3, .space4, .space5,
              .space6, .space7, .space8, .space9, .space10, .lastSpace: .spaces
+        case .findFiles: .files
         }
     }
 
@@ -170,6 +177,7 @@ public enum Command: String, CaseIterable, Codable, Sendable {
         case .spaceLeft: "Switch to Space on Left"
         case .spaceRight: "Switch to Space on Right"
         case .lastSpace: "Switch to Last Used Space"
+        case .findFiles: "Find Files"
         default:
             if case .spaceIndex(let i) = kind { "Switch to Space \(i + 1)" } else { rawValue }
         }
@@ -179,6 +187,8 @@ public enum Command: String, CaseIterable, Codable, Sendable {
     /// and InstantSpaceSwitcher's ⌃⌥⌘+digit for jumping to a space. Space left/right uses ⌃⌥⇧+arrows
     /// because ISS's own default (⌃⌥⌘+arrows) is taken by the display moves. Focusing a display is
     /// the display move plus ⇧: same arrow, "go there yourself" instead of "send the window".
+    /// Find Files is ⌃⌥Space, which macOS ships for switching input sources but leaves off unless
+    /// a second input source is added.
     public var defaultShortcut: Shortcut? {
         let ctrlOpt: Modifiers = [.control, .option]
         let hyper: Modifiers = [.control, .option, .command]
@@ -214,6 +224,7 @@ public enum Command: String, CaseIterable, Codable, Sendable {
         case .spaceLeft: return Shortcut([.control, .option, .shift], KeyCode.leftArrow)
         case .spaceRight: return Shortcut([.control, .option, .shift], KeyCode.rightArrow)
         case .lastSpace: return Shortcut(hyper, KeyCode.keypadPlus)
+        case .findFiles: return Shortcut(ctrlOpt, KeyCode.space)
         default:
             if case .spaceIndex(let i) = kind { return Shortcut(hyper, KeyCode.digitRow[i]) }
             return nil

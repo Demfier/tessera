@@ -174,6 +174,8 @@ private struct GeneralPane: View {
                     .font(.callout).foregroundStyle(.secondary)
             }
 
+            FileSearchSection(settings: settings)
+
             Section {
                 Toggle("Check for updates automatically", isOn: $settings.automaticallyCheckForUpdates)
                 Toggle("Install updates automatically", isOn: $settings.automaticallyInstallUpdates)
@@ -187,6 +189,47 @@ private struct GeneralPane: View {
             }
         }
         .formStyle(.grouped)
+    }
+}
+
+private struct FileSearchSection: View {
+    @ObservedObject var settings: Settings
+
+    var body: some View {
+        Section {
+            ForEach(settings.fileSearchFolders, id: \.self) { folder in
+                HStack {
+                    Image(systemName: "folder").foregroundStyle(.secondary)
+                    Text(folder)
+                    Spacer()
+                    Button { settings.fileSearchFolders.removeAll { $0 == folder } } label: {
+                        Image(systemName: "minus.circle")
+                    }
+                    .buttonStyle(.borderless)
+                    .help("Stop searching this folder")
+                }
+            }
+            Button("Add Folder…", action: addFolders)
+        } header: {
+            Text("Find Files")
+        } footer: {
+            Text("Find Files searches the names of everything in these folders except hidden items and dependency, build and cache folders such as node_modules and build. Press ⇥ in the panel to search inside files with Spotlight.")
+                .font(.callout).foregroundStyle(.secondary)
+        }
+    }
+
+    private func addFolders() {
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = false
+        panel.canChooseDirectories = true
+        panel.allowsMultipleSelection = true
+        panel.prompt = "Add"
+        guard panel.runModal() == .OK else { return }
+        let home = FileManager.default.homeDirectoryForCurrentUser.path
+        for url in panel.urls {
+            let path = url.path.hasPrefix(home + "/") ? "~" + url.path.dropFirst(home.count) : url.path
+            if !settings.fileSearchFolders.contains(path) { settings.fileSearchFolders.append(path) }
+        }
     }
 }
 
@@ -252,7 +295,7 @@ private struct AboutPane: View {
                 .frame(width: 96, height: 96)
             Text("Tessera").font(.title.weight(.semibold))
             Text("Version \(version)").foregroundStyle(.secondary)
-            Text("Window snapping, Space switching without animation, and moving windows between displays, including full-screen windows.")
+            Text("Window snapping, Space switching without animation, moving windows between displays, including full-screen windows, and finding files by name.")
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: 380)
             Divider().frame(maxWidth: 380)

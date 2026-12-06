@@ -7,9 +7,13 @@ struct CommandRouter {
     let windows: WindowController
     let spaces: SpaceController
     let focus: DisplayFocusController
+    /// Nil for one-off `--perform` runs, which have no panel to show.
+    let finder: FinderPanelController?
 
     func perform(_ command: Command) {
         switch command.kind {
+        case .findFiles:
+            finder?.toggle()
         case .layout, .restore, .display, .toggleFullscreen:
             windows.perform(command)
         case .focusDisplay(let target):

@@ -44,7 +44,7 @@ final class WindowController {
             runTransition {
                 if await !window.setFullscreen(!window.isFullscreen) { NSSound.beep() }
             }
-        case .focusDisplay, .spaceStep, .spaceIndex, .lastSpace:
+        case .focusDisplay, .spaceStep, .spaceIndex, .lastSpace, .findFiles:
             assertionFailure("\(command) is routed elsewhere by CommandRouter")
         }
     }

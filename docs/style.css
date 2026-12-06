@@ -240,7 +240,7 @@ h2 { font-size: clamp(1.75rem, 3.6vw, 2.5rem); }
 h3 { font-size: 1.1875rem; letter-spacing: -0.01em; line-height: 1.25; }
 .section-note { max-width: var(--measure); margin-top: 12px; color: var(--ink-soft); }
 
-.columns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px; margin-top: 32px; }
+.columns { display: grid; grid-template-columns: repeat(2, 1fr); gap: 40px 56px; margin-top: 32px; }
 .columns p { margin-top: 10px; color: var(--ink-soft); }
 
 .shortcut-groups { display: grid; grid-template-columns: 1fr 1fr; gap: 24px 56px; margin-top: 32px; }

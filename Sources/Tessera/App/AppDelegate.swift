@@ -11,8 +11,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let restorer = DisplayReconnectRestorer()
     private let launchAtLogin = LaunchAtLogin()
     private lazy var updater = Updater(settings: settings)
+    private let finder = FinderPanelController(model: FinderModel())
     private lazy var router = CommandRouter(windows: WindowController(settings: settings), spaces: spaces,
-                                            focus: DisplayFocusController(settings: settings))
+                                            focus: DisplayFocusController(settings: settings), finder: finder)
     private lazy var recorder = ShortcutRecorder(settings: settings, hotkeys: hotkeys)
     private lazy var settingsWindow = SettingsWindowController(environment: SettingsEnvironment(
         settings: settings, hotkeys: hotkeys, permissions: permissions, recorder: recorder,
@@ -81,9 +82,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         settings.$restoreWindowsOnReconnect
             .sink { [restorer] in restorer.isEnabled = $0 }
             .store(in: &cancellables)
+        settings.$fileSearchFolders
+            .sink { [finder] in finder.model.setFolders($0) }
+            .store(in: &cancellables)
+        // Keep the index ready from launch once Find Files has been used; before that, the
+        // first opening builds it (and brings the macOS folder-access prompts with it).
+        if settings.hasUsedFileSearch { finder.model.activate() }
     }
 
     private func perform(_ command: Command) {
+        if command == .findFiles {
+            settings.hasUsedFileSearch = true
+            return router.perform(command) // needs no Accessibility access
+        }
         guard permissions.isTrusted else { return permissions.requestAccess() }
         router.perform(command)
     }

@@ -18,6 +18,8 @@ final class Settings: ObservableObject {
         static let automaticallyCheckForUpdates = "automaticallyCheckForUpdates"
         static let automaticallyInstallUpdates = "automaticallyInstallUpdates"
         static let didCompleteFirstLaunch = "didCompleteFirstLaunch"
+        static let fileSearchFolders = "fileSearchFolders"
+        static let hasUsedFileSearch = "hasUsedFileSearch"
     }
 
     private let defaults: UserDefaults
@@ -65,6 +67,29 @@ final class Settings: ObservableObject {
         didSet { defaults.set(automaticallyInstallUpdates, forKey: Key.automaticallyInstallUpdates) }
     }
 
+    /// Folders Find Files searches, stored with "~" for the home folder.
+    @Published var fileSearchFolders: [String] {
+        didSet { defaults.set(fileSearchFolders, forKey: Key.fileSearchFolders) }
+    }
+    /// Set the first time Find Files opens. Until then the index isn't built at launch, so the
+    /// macOS prompts for Desktop, Documents and Downloads come when the user asks for a search.
+    var hasUsedFileSearch: Bool {
+        get { defaults.bool(forKey: Key.hasUsedFileSearch) }
+        set { defaults.set(newValue, forKey: Key.hasUsedFileSearch) }
+    }
+
+    /// Desktop, Documents and Downloads, plus common project folders that exist.
+    static var defaultFileSearchFolders: [String] {
+        let home = FileManager.default.homeDirectoryForCurrentUser
+        let optional = ["Work", "Projects", "Developer", "Code", "src", "Inbox"].filter {
+            var isFolder: ObjCBool = false
+            return FileManager.default.fileExists(atPath: home.appendingPathComponent($0).path, isDirectory: &isFolder)
+                && isFolder.boolValue
+        }
+        return (optional.filter { $0 != "Inbox" } + ["Desktop", "Documents", "Downloads"]
+                + optional.filter { $0 == "Inbox" }).map { "~/\($0)" }
+    }
+
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         bindings = Self.loadBindings(from: defaults)
@@ -78,6 +103,7 @@ final class Settings: ObservableObject {
         showSpaceNumberInMenuBar = defaults.object(forKey: Key.showSpaceNumberInMenuBar) as? Bool ?? true
         automaticallyCheckForUpdates = defaults.object(forKey: Key.automaticallyCheckForUpdates) as? Bool ?? true
         automaticallyInstallUpdates = defaults.object(forKey: Key.automaticallyInstallUpdates) as? Bool ?? true
+        fileSearchFolders = defaults.stringArray(forKey: Key.fileSearchFolders) ?? Self.defaultFileSearchFolders
     }
 
     func completeFirstLaunch() {

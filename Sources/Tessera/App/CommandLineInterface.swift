@@ -22,22 +22,26 @@ enum CommandLineInterface {
                 FileHandle.standardError.write(Data("\(usage)\n".utf8))
                 exit(64) // EX_USAGE
             }
-            // Needs Space history, which only the running menu-bar app has.
-            guard command != .lastSpace else {
-                FileHandle.standardError.write(Data("lastSpace is only available from the running app.\n".utf8))
+            // Space history and the Find Files panel live in the running menu-bar app.
+            guard command != .lastSpace, command != .findFiles else {
+                FileHandle.standardError.write(Data("\(command.rawValue) is only available from the running app.\n".utf8))
                 exit(64)
             }
             perform(command)
         case "--update":
             update()
+        case "--find":
+            find(arguments.dropFirst().joined(separator: " "))
         default:
             return
         }
     }
 
     private static let usage = """
-        Usage: Tessera [--perform <command> | --list | --update | --help]
+        Usage: Tessera [--perform <command> | --find <words> | --list | --update | --help]
           --perform <command>  Run one action on the focused window (or switch Spaces) and exit.
+          --find <words>       Print the 20 best Find Files matches. Builds the index first,
+                               which takes a few seconds; the menu-bar app keeps it ready.
           --list               List every command name.
           --update             Install the latest release over this copy of Tessera, restarting
                                it if it's running.
@@ -64,6 +68,19 @@ enum CommandLineInterface {
             }
         }
         dispatchMain()
+    }
+
+    private static func find(_ text: String) -> Never {
+        let started = Date()
+        let index = FileIndex.build(roots: Settings().fileSearchFolders)
+        let built = Date()
+        let hits = index.search(FileQuery(text), limit: 20)
+        let searched = Date()
+        for hit in hits { say(hit.path) }
+        let note = String(format: "%d items indexed in %.1f s; search took %.0f ms\n", index.count,
+                          built.timeIntervalSince(started), searched.timeIntervalSince(built) * 1000)
+        FileHandle.standardError.write(Data(note.utf8))
+        exit(0)
     }
 
     /// Unbuffered, so it can't come out after an error written to stderr.
@@ -98,7 +115,7 @@ enum CommandLineInterface {
         let windows = WindowController(settings: settings)
         let spaces = SpaceController()
         if command.group == .spaces { spaces.start() }
-        CommandRouter(windows: windows, spaces: spaces, focus: DisplayFocusController(settings: settings))
+        CommandRouter(windows: windows, spaces: spaces, focus: DisplayFocusController(settings: settings), finder: nil)
             .perform(command)
 
         // Full-screen hand-offs are asynchronous; keep the run loop alive until they finish.

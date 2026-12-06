@@ -2,7 +2,7 @@
 
 Tessera is a macOS menu-bar app for managing windows with the keyboard. It snaps windows to parts of
 the screen, switches Spaces without the slide animation, and moves windows between displays,
-including windows in full screen.
+including windows in full screen. It also finds files by name, faster than Spotlight.
 
 It replaces Rectangle, InstantSpaceSwitcher, and the window moving in Second Display Pro.
 
@@ -26,6 +26,14 @@ Requires macOS 14 or later, on Apple silicon or Intel.
 - Move keyboard focus to another display. Tessera activates the front window on that display and moves
   the pointer there, so Space shortcuts act on that display next.
 - When a display disconnects and comes back, windows that were on it move back.
+- Find Files (⌃⌥Space) searches file and folder names in the folders you choose: by default Desktop,
+  Documents, Downloads, and folders such as ~/Work if you have them. Type part of a name, or a few
+  letters that start its words ("finpan" finds FinderPanel.swift). Words before the last one narrow
+  the folder: "tessera layout" finds Layout.swift inside tessera. Recently changed files rank higher,
+  and an empty search lists the newest files. ↩ opens a result, ⌘↩ shows it in Finder, ⌘C copies its
+  path, and you can drag a result into another app, such as a browser's upload box. ⇥ switches to
+  searching inside files with Spotlight. Hidden items and dependency, build, and cache folders
+  (node_modules, .git, .venv, build, dist and similar) are left out, which is why it's fast.
 - Tessera updates itself from this repository's releases. It checks once a day, and by default
   installs a new release once the keyboard and mouse have been idle for two minutes, then restarts.
   Both can be turned off in Settings › General, and the menu has a Check for Updates item.
@@ -45,6 +53,7 @@ Requires macOS 14 or later, on Apple silicon or Intel.
 | Space left / right | ⌃⌥⇧ ← → |
 | Space 1–10 | ⌃⌥⌘ 1…0 |
 | Last used Space | ⌃⌥⌘ keypad + |
+| Find Files | ⌃⌥ Space |
 
 You can change any shortcut in Settings › Shortcuts. Some actions have no default shortcut: fourths,
 sixths, almost maximize, maximize width, move to an edge, toggle full screen, and next/previous display.
@@ -106,11 +115,13 @@ a new release within a day.
 
 ## Command line
 
-`Tessera --perform <command>` runs one action on the focused window and exits. `--list` prints every
-command name. `--update` installs the latest release and restarts Tessera if it's running.
+`Tessera --perform <command>` runs one action on the focused window and exits. `--find <words>` prints
+the 20 best Find Files matches (it builds the index first, so it takes a few seconds). `--list` prints
+every command name. `--update` installs the latest release and restarts Tessera if it's running.
 
 ```sh
 /Applications/Tessera.app/Contents/MacOS/Tessera --perform leftHalf
+/Applications/Tessera.app/Contents/MacOS/Tessera --find tessera readme
 /Applications/Tessera.app/Contents/MacOS/Tessera --list
 /Applications/Tessera.app/Contents/MacOS/Tessera --update
 ```
@@ -131,6 +142,11 @@ command name. `--update` installs the latest release and restarts Tessera if it'
 - Focusing a particular window on another display uses private SkyLight functions, as yabai and
   AltTab do. If those functions are missing, Tessera falls back to the Accessibility API.
 - Shortcuts are registered with Carbon's `RegisterEventHotKey`, which needs no permission.
+- Find Files keeps every name in memory in two byte buffers plus a few small arrays per item, about
+  100 MB for 450,000 items, and scans all of them on each keystroke (about 15 ms). The index is built
+  in the background in about 10 seconds, kept current with FSEvents, and rebuilt every six hours.
+  Indexing starts the first time you open Find Files, so macOS asks then for access to Desktop,
+  Documents, and Downloads.
 - Updates read the latest release from the GitHub API and download its `Tessera.zip`. Tessera installs
   the new app only if it meets the running app's designated code requirement (same bundle ID, signed
   with the same certificate), then swaps it in place and restarts.
@@ -138,8 +154,8 @@ command name. `--update` installs the latest release and restarts Tessera if it'
 ## Project layout
 
 ```
-Sources/TesseraCore/        Commands, shortcuts, and layout math (unit-tested)
-Sources/Tessera/            The app: Accessibility, hotkeys, Spaces, displays, settings, menu bar
+Sources/TesseraCore/        Commands, shortcuts, layout math, and the file index (unit-tested)
+Sources/Tessera/            The app: Accessibility, hotkeys, Spaces, displays, Find Files, settings, menu bar
 Sources/SpaceSwitchEngine/  Space-switching engine from InstantSpaceSwitcher (C)
 Tests/TesseraCoreTests/     Unit tests (Swift Testing)
 scripts/                    build.sh, make-icon.swift, make-signing-identity.sh

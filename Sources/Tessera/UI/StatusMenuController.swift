@@ -103,6 +103,9 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
             menu.addItem(.separator())
         }
 
+        menu.addItem(commandItem(.findFiles))
+        menu.addItem(.separator())
+
         for group in Self.inlineGroups {
             for command in Command.allCases where command.group == group { menu.addItem(commandItem(command)) }
             if group == .halves {
@@ -111,7 +114,7 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
             menu.addItem(.separator())
         }
 
-        for group in Command.Group.allCases where !Self.inlineGroups.contains(group) && group != .spaces {
+        for group in Command.Group.allCases where !Self.inlineGroups.contains(group) && group != .spaces && group != .files {
             let submenu = NSMenu()
             for command in Command.allCases where command.group == group { submenu.addItem(commandItem(command)) }
             let parent = NSMenuItem(title: group.rawValue, action: nil, keyEquivalent: "")
@@ -161,7 +164,7 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
             item.keyEquivalent = key
             item.keyEquivalentModifierMask = NSEvent.ModifierFlags(rawValue: shortcut.modifiers.cocoaFlags)
         }
-        item.isEnabled = permissions.isTrusted
+        item.isEnabled = permissions.isTrusted || command == .findFiles
         return item
     }
 
